@@ -14,7 +14,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/lestrrat-go/jwx/v3/jwa"
 	"github.com/lestrrat-go/jwx/v3/jwk"
 	"github.com/lestrrat-go/jwx/v3/jwt"
 	"github.com/streamingfast/dauth"
@@ -208,13 +207,18 @@ func (a *authenticator) ParseJWT(tokenString string) (jwt.Token, error) {
 	var lastErr error
 	var token jwt.Token
 
+	alg, err := signatureAlgorithmFor(tokenString)
+	if err != nil {
+		return nil, fmt.Errorf("jwt.Parse: %w", err)
+	}
+
 	for i := range a.jwkSet.Len() {
 		key, ok := a.jwkSet.Key(i)
 		if !ok {
 			break
 		}
 
-		tok, err := jwt.Parse([]byte(tokenString), jwt.WithKey(jwa.ES256(), key), jwt.WithValidate(true))
+		tok, err := jwt.Parse([]byte(tokenString), jwt.WithKey(alg, key), jwt.WithValidate(true))
 		if err != nil {
 			if printBadTokenInLogs {
 				a.logger.Debug("failed to parse JWT token", zap.String("token", tokenString), zap.Error(err))
